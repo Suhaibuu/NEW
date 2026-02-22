@@ -1,0 +1,4 @@
+Id="gitignorefile"
+
+node_modules/
+.env
