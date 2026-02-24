@@ -7,6 +7,7 @@ import mongoose from "mongoose";
 import cors from "cors";
 import dotenv from "dotenv";
 import authRoutes from "./routes/authRoutes.js";
+import searchRoutes from "./routes/searchRoutes.js";
 dotenv.config();
 
 const app = express();
@@ -17,6 +18,7 @@ app.get("/", (req, res) => {
     res.send("Roadside Assistance API Running");
 });
 app.use("/api/auth", authRoutes);
+app.use("/api/search", searchRoutes);
 
 mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("MongoDB Connected"))
