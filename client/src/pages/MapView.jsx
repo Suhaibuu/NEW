@@ -1,8 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import axios from 'axios'
+import { useAuth } from '../context/AuthContext'
+import RequestModal from '../components/RequestModal'
 import '../styles/MapView.css'
 
 // Fix Leaflet default icon issue with Vite
@@ -40,13 +43,20 @@ function RecenterMap({ position }) {
 }
 
 export default function MapView() {
+    const { user, logout } = useAuth()
+    const navigate = useNavigate()
+
+    const handleLogout = () => { logout(); navigate('/login') }
+
     const [userPos, setUserPos] = useState(null)
     const [fuelResults, setFuelResults] = useState([])
     const [mechanicResults, setMechanicResults] = useState([])
-    const [activeTab, setActiveTab] = useState('fuel')      // which tab is selected in sidebar
+    const [activeTab, setActiveTab] = useState('fuel')
     const [loading, setLoading] = useState(false)
     const [locationStatus, setLocationStatus] = useState('Fetching your location…')
     const [selectedId, setSelectedId] = useState(null)
+    const [modal, setModal] = useState(null)  // { item, type }
+    const [successMsg, setSuccessMsg] = useState('')
     const mapRef = useRef(null)
 
     // Try GPS on mount but don't block the search
@@ -98,6 +108,17 @@ export default function MapView() {
         }
     }
 
+    const openModal = (item, type) => {
+        if (user?.role !== 'customer') return // only customers can request
+        setModal({ item, type })
+    }
+
+    const handleRequestSuccess = () => {
+        setModal(null)
+        setSuccessMsg('✓ Request sent! Track it in My Requests.')
+        setTimeout(() => setSuccessMsg(''), 5000)
+    }
+
     // Sidebar list is whichever tab is active
     const sidebarItems = activeTab === 'fuel' ? fuelResults : mechanicResults
 
@@ -111,7 +132,26 @@ export default function MapView() {
                     <span className="header-title">OnRoad Assist</span>
                     <span className="header-region">📌 Mananthavady / Thalappuzha, Wayanad</span>
                 </div>
-                <div className="header-status">{locationStatus}</div>
+                <div className="header-right">
+                    <div className="header-status">{locationStatus}</div>
+                    {user && (
+                        <div className="header-user">
+                            <span className="user-name">👤 {user.name}</span>
+                            <span className="user-role">{user.role}</span>
+                            {user.role === 'customer' && (
+                                <button className="admin-panel-btn" onClick={() => navigate('/my-requests')}>
+                                    📋 My Requests
+                                </button>
+                            )}
+                            {user.role === 'admin' && (
+                                <button className="admin-panel-btn" onClick={() => navigate('/admin/dashboard')}>
+                                    🔑 Admin Panel
+                                </button>
+                            )}
+                            <button className="logout-btn" onClick={handleLogout}>Sign Out</button>
+                        </div>
+                    )}
+                </div>
             </header>
 
             <div className="map-body">
@@ -198,7 +238,7 @@ export default function MapView() {
                             </Marker>
                         )}
 
-                        {/* Fuel station markers (always visible) */}
+                        {/* Fuel station markers */}
                         {fuelResults.map((item) => {
                             const [lng, lat] = item.location.coordinates
                             return (
@@ -219,13 +259,20 @@ export default function MapView() {
                                                 {item.isAvailable ? '● Available' : '○ Unavailable'}
                                             </span>
                                             <br />⭐ {item.rating}/5
+                                            {user?.role === 'customer' && (
+                                                <div style={{ marginTop: '8px' }}>
+                                                    <button className="popup-request-btn" onClick={() => openModal(item, 'fuel')}>
+                                                        ⛽ Request Fuel
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
                                     </Popup>
                                 </Marker>
                             )
                         })}
 
-                        {/* Mechanic markers (always visible) */}
+                        {/* Mechanic markers */}
                         {mechanicResults.map((item) => {
                             const [lng, lat] = item.location.coordinates
                             return (
@@ -245,6 +292,13 @@ export default function MapView() {
                                                 {item.isAvailable ? '● Available' : '○ Unavailable'}
                                             </span>
                                             <br />⭐ {item.rating}/5
+                                            {user?.role === 'customer' && (
+                                                <div style={{ marginTop: '8px' }}>
+                                                    <button className="popup-request-btn mechanic" onClick={() => openModal(item, 'mechanic')}>
+                                                        🔧 Request Help
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
                                     </Popup>
                                 </Marker>
@@ -260,6 +314,22 @@ export default function MapView() {
                     </div>
                 </div>
             </div>
+
+            {/* ── Request Modal ── */}
+            {modal && (
+                <RequestModal
+                    item={modal.item}
+                    type={modal.type}
+                    userPos={userPos}
+                    onClose={() => setModal(null)}
+                    onSuccess={handleRequestSuccess}
+                />
+            )}
+
+            {/* ── Success Toast ── */}
+            {successMsg && (
+                <div className="map-success-toast">{successMsg}</div>
+            )}
         </div>
     )
 }

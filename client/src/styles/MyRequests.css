@@ -1,0 +1,203 @@
+.mreq-page {
+    min-height: 100vh;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', sans-serif;
+}
+
+/* Header */
+.mreq-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 56px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.mreq-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.back-btn {
+    padding: 5px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 8px;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.back-btn:hover {
+    color: var(--text);
+}
+
+.mreq-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.mreq-user {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.mreq-logout {
+    padding: 5px 14px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 8px;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.mreq-logout:hover {
+    border-color: #ef4444;
+    color: #ef4444;
+}
+
+/* Main */
+.mreq-main {
+    flex: 1;
+    max-width: 700px;
+    width: 100%;
+    margin: 32px auto;
+    padding: 0 20px;
+}
+
+.mreq-loading,
+.mreq-error {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.mreq-error {
+    color: #f87171;
+}
+
+/* Empty state */
+.mreq-empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+}
+
+.mreq-empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+}
+
+.mreq-empty p {
+    font-size: 14px;
+    margin: 6px 0;
+}
+
+.mreq-go-map {
+    margin-top: 20px;
+    padding: 10px 24px;
+    background: rgba(34, 197, 94, 0.1);
+    border: 1px solid var(--accent-green);
+    color: var(--accent-green);
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.mreq-go-map:hover {
+    background: rgba(34, 197, 94, 0.2);
+}
+
+/* Cards */
+.mreq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mreq-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent-green);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    transition: transform 0.2s;
+}
+
+.mreq-card:hover {
+    transform: translateY(-2px);
+}
+
+.mreq-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.mreq-type {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.mreq-status {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 20px;
+}
+
+.mreq-provider {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+.mreq-provider strong {
+    color: var(--text);
+}
+
+.mreq-detail {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    font-style: italic;
+}
+
+.mreq-note {
+    font-size: 12px;
+    background: var(--surface2);
+    border-left: 3px solid var(--accent-blue);
+    padding: 8px 12px;
+    border-radius: 4px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+
+.mreq-time {
+    font-size: 11px;
+    color: #4a5068;
+    margin-top: 4px;
+}

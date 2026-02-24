@@ -8,21 +8,19 @@ const router = express.Router();
 /* REGISTER */
 router.post("/register", async (req, res) => {
     try {
-        const { name, email, password, role } = req.body;
+        const { name, email, phone, password, role } = req.body;
+
+        // Admin accounts cannot be self-registered
+        const allowedRoles = ["customer", "mechanic", "fuelstation"];
+        if (role && !allowedRoles.includes(role))
+            return res.status(403).json({ message: "Cannot register as admin." });
 
         const existingUser = await User.findOne({ email });
         if (existingUser)
             return res.status(400).json({ message: "User already exists" });
 
         const hashedPassword = await bcrypt.hash(password, 10);
-
-        const newUser = new User({
-            name,
-            email,
-            password: hashedPassword,
-            role
-        });
-
+        const newUser = new User({ name, email, phone, password: hashedPassword, role: role || "customer" });
         await newUser.save();
 
         res.status(201).json({ message: "User registered successfully" });
@@ -31,6 +29,8 @@ router.post("/register", async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
+
+
 
 
 /* LOGIN */

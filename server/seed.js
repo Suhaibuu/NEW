@@ -1,11 +1,13 @@
 import dns from "dns";
 dns.setDefaultResultOrder("ipv4first");
-dns.setServers(["8.8.8.8", "8.8.4.4"]); // bypass network SRV block
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 import mongoose from "mongoose";
 import dotenv from "dotenv";
+import bcrypt from "bcryptjs";
 import FuelStation from "./models/FuelStation.js";
 import Mechanic from "./models/Mechanic.js";
+import User from "./models/User.js";
 
 dotenv.config();
 
@@ -225,6 +227,23 @@ async function seedDB() {
 
     await FuelStation.insertMany(fuelStations);
     await Mechanic.insertMany(mechanics);
+
+    // Seed admin user (only if not already present)
+    const adminEmail = "admin@onroad.com";
+    const existing = await User.findOne({ email: adminEmail });
+    if (!existing) {
+        const hashed = await bcrypt.hash("Admin@1234", 10);
+        await User.create({
+            name: "OnRoad Admin",
+            email: adminEmail,
+            phone: "0000000000",
+            password: hashed,
+            role: "admin",
+        });
+        console.log("✅ Admin user created → admin@onroad.com / Admin@1234");
+    } else {
+        console.log("ℹ️  Admin already exists — skipped.");
+    }
 
     console.log("✅ Seeded 10 fuel stations and 10 mechanics successfully!");
     process.exit(0);
