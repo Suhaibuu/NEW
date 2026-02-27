@@ -1,12 +1,13 @@
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema({
-    name: String,
-    email: { type: String, unique: true },
-    password: String,
+    name: { type: String, required: true },
+    email: { type: String, unique: true, required: true },
+    phone: { type: String, default: "" },
+    password: { type: String, required: true },
     role: {
         type: String,
-        enum: ["customer", "mechanic", "admin"],
+        enum: ["customer", "mechanic", "fuelstation", "admin"],
         default: "customer"
     }
 }, { timestamps: true });
