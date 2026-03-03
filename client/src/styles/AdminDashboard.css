@@ -70,19 +70,35 @@
     padding: 12px 28px 0;
     border-bottom: 1px solid var(--border);
     background: var(--surface);
+    position: relative;
+}
+
+/* Sliding underline */
+.admin-tabs::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 28px;
+    height: 2px;
+    width: calc(100% / var(--tab-count, 4) - 8px);
+    background: var(--accent-green);
+    border-radius: 2px 2px 0 0;
+    transform: translateX(calc(var(--tab-index, 0) * (100% + 8px)));
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .admin-tab {
     padding: 10px 20px;
     background: transparent;
     border: none;
-    border-bottom: 3px solid transparent;
+    border-bottom: none;
+    /* handled by nav::after */
     color: var(--text-muted);
     font-size: 14px;
     font-weight: 500;
     font-family: 'Inter', sans-serif;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: color 0.2s;
     position: relative;
     white-space: nowrap;
 }
@@ -93,7 +109,7 @@
 
 .admin-tab.active {
     color: var(--accent-green);
-    border-bottom-color: var(--accent-green);
+    font-weight: 600;
 }
 
 .pending-badge {

@@ -133,7 +133,10 @@ export default function AdminDashboard() {
             </header>
 
             {/* ── Tabs ── */}
-            <nav className="admin-tabs">
+            <nav
+                className="admin-tabs"
+                style={{ '--tab-index': TABS.indexOf(activeTab), '--tab-count': TABS.length }}
+            >
                 {TABS.map(tab => (
                     <button
                         key={tab}

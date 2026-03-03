@@ -24,6 +24,13 @@ export default function MyRequests() {
     const [requests, setRequests] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
+    // feedbackMap: { [requestId]: feedbackDoc | null }
+    const [feedbackMap, setFeedbackMap] = useState({})
+    // Feedback modal state
+    const [fbModal, setFbModal] = useState(null) // { requestId }
+    const [fbRating, setFbRating] = useState(5)
+    const [fbComment, setFbComment] = useState('')
+    const [fbLoading, setFbLoading] = useState(false)
 
     useEffect(() => { fetchRequests() }, [])
 
@@ -32,11 +39,41 @@ export default function MyRequests() {
         try {
             const res = await api.get('/api/requests/my')
             setRequests(res.data)
+            // Check feedback for all completed requests
+            const completed = res.data.filter(r => r.status === 'completed')
+            const fmap = {}
+            await Promise.all(completed.map(async r => {
+                try {
+                    const fb = await api.get(`/api/feedback/request/${r._id}`)
+                    fmap[r._id] = fb.data
+                } catch { fmap[r._id] = null }
+            }))
+            setFeedbackMap(fmap)
+        } catch { setError('Failed to load requests.') }
+        finally { setLoading(false) }
+    }
+
+    const openFbModal = (requestId) => {
+        setFbModal({ requestId })
+        setFbRating(5)
+        setFbComment('')
+    }
+    const closeFbModal = () => setFbModal(null)
+
+    const submitFeedback = async (e) => {
+        e.preventDefault()
+        setFbLoading(true)
+        try {
+            const res = await api.post('/api/feedback', {
+                requestId: fbModal.requestId,
+                rating: fbRating,
+                comment: fbComment,
+            })
+            setFeedbackMap(m => ({ ...m, [fbModal.requestId]: res.data.feedback }))
+            closeFbModal()
         } catch (err) {
-            setError('Failed to load requests.')
-        } finally {
-            setLoading(false)
-        }
+            alert(err.response?.data?.message || 'Failed to submit feedback')
+        } finally { setFbLoading(false) }
     }
 
     const handleLogout = () => { logout(); navigate('/login') }
@@ -71,6 +108,7 @@ export default function MyRequests() {
                 <div className="mreq-list">
                     {requests.map(r => {
                         const s = STATUS_COLORS[r.status] || STATUS_COLORS.pending
+                        const alreadyRated = feedbackMap[r._id]
                         return (
                             <div key={r._id} className="mreq-card" style={{ borderLeftColor: s.border }}>
                                 <div className="mreq-card-top">
@@ -100,11 +138,65 @@ export default function MyRequests() {
                                 <div className="mreq-time">
                                     {new Date(r.createdAt).toLocaleString()}
                                 </div>
+
+                                {/* Feedback area */}
+                                {r.status === 'completed' && (
+                                    <div className="mreq-feedback-row">
+                                        {alreadyRated ? (
+                                            <span className="feedback-submitted-badge">
+                                                ⭐ You rated: {'★'.repeat(alreadyRated.rating)} ({alreadyRated.rating}/5)
+                                            </span>
+                                        ) : (
+                                            <button className="btn-rate" onClick={() => openFbModal(r._id)}>
+                                                ⭐ Rate this service
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         )
                     })}
                 </div>
             </main>
+
+            {/* ── Feedback Modal ── */}
+            {fbModal && (
+                <div className="fb-overlay" onClick={closeFbModal}>
+                    <div className="fb-modal" onClick={e => e.stopPropagation()}>
+                        <h3 className="fb-title">Rate Your Experience</h3>
+                        <form onSubmit={submitFeedback}>
+                            {/* Star rating */}
+                            <div className="fb-stars">
+                                {[1, 2, 3, 4, 5].map(n => (
+                                    <button
+                                        key={n} type="button"
+                                        className={`fb-star ${fbRating >= n ? 'filled' : ''}`}
+                                        onClick={() => setFbRating(n)}
+                                    >★</button>
+                                ))}
+                            </div>
+                            <p className="fb-rating-label">
+                                {['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'][fbRating]}
+                            </p>
+
+                            <textarea
+                                className="fb-comment"
+                                placeholder="Leave a comment (optional)…"
+                                value={fbComment}
+                                onChange={e => setFbComment(e.target.value)}
+                                rows={3}
+                            />
+
+                            <div className="fb-actions">
+                                <button type="submit" className="fb-submit" disabled={fbLoading}>
+                                    {fbLoading ? 'Submitting…' : 'Submit Feedback'}
+                                </button>
+                                <button type="button" className="fb-cancel" onClick={closeFbModal}>Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     )
 }

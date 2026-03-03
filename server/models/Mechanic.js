@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 const mechanicSchema = new mongoose.Schema({
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, // linked auth user
     name: { type: String, required: true },
     phone: { type: String, required: true },
     skills: [{ type: String }], // e.g. ["Tyre Change", "Engine Repair"]

@@ -5,7 +5,8 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import AdminDashboard from './pages/AdminDashboard'
 import MyRequests from './pages/MyRequests'
-
+import MechanicDashboard from './pages/MechanicDashboard'
+import StationDashboard from './pages/StationDashboard'
 
 // Role-aware home route
 function getHomeRoute(role) {
@@ -46,8 +47,8 @@ function AppRoutes() {
       />
 
       {/* Placeholders for dashboards (built in next phases) */}
-      <Route path="/mechanic/dashboard" element={<PrivateRoute allowedRoles={['mechanic']}><div style={{ color: '#fff', padding: '40px' }}>Mechanic Dashboard — Coming Soon</div></PrivateRoute>} />
-      <Route path="/station/dashboard" element={<PrivateRoute allowedRoles={['fuelstation']}><div style={{ color: '#fff', padding: '40px' }}>Fuel Station Dashboard — Coming Soon</div></PrivateRoute>} />
+      <Route path="/mechanic/dashboard" element={<PrivateRoute allowedRoles={['mechanic']}><MechanicDashboard /></PrivateRoute>} />
+      <Route path="/station/dashboard" element={<PrivateRoute allowedRoles={['fuelstation']}><StationDashboard /></PrivateRoute>} />
       <Route path="/admin/dashboard" element={<PrivateRoute allowedRoles={['admin']}><AdminDashboard /></PrivateRoute>} />
       <Route path="/my-requests" element={<PrivateRoute allowedRoles={['customer']}><MyRequests /></PrivateRoute>} />
 

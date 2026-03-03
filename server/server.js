@@ -10,6 +10,8 @@ import authRoutes from "./routes/authRoutes.js";
 import searchRoutes from "./routes/searchRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import requestRoutes from "./routes/requestRoutes.js";
+import feedbackRoutes from "./routes/feedbackRoutes.js";
+import profileRoutes from "./routes/profileRoutes.js";
 dotenv.config();
 
 const app = express();
@@ -21,6 +23,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/requests", requestRoutes);
+app.use("/api/feedback", feedbackRoutes);
+app.use("/api/profile", profileRoutes);
 
 mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("MongoDB Connected"))

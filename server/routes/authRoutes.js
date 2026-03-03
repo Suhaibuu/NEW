@@ -2,13 +2,21 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import Mechanic from "../models/Mechanic.js";
+import FuelStation from "../models/FuelStation.js";
 
 const router = express.Router();
 
 /* REGISTER */
 router.post("/register", async (req, res) => {
     try {
-        const { name, email, phone, password, role } = req.body;
+        const { name, email, phone, password, role,
+            // mechanic extras
+            skills, serviceArea, experience,
+            // fuel station extras
+            address, fuelTypes, pricePerLitre,
+            // shared location
+            coordinates } = req.body;
 
         // Admin accounts cannot be self-registered
         const allowedRoles = ["customer", "mechanic", "fuelstation"];
@@ -22,6 +30,35 @@ router.post("/register", async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 10);
         const newUser = new User({ name, email, phone, password: hashedPassword, role: role || "customer" });
         await newUser.save();
+
+        // Create provider profile linked to user
+        const loc = Array.isArray(coordinates) && coordinates.length === 2
+            ? { type: "Point", coordinates }
+            : { type: "Point", coordinates: [0, 0] };
+
+        if (role === "mechanic") {
+            await Mechanic.create({
+                userId: newUser._id,
+                name, phone,
+                skills: skills || [],
+                serviceArea: serviceArea || "",
+                experience: experience || 1,
+                isApproved: false, // requires admin approval
+                location: loc,
+            });
+        }
+
+        if (role === "fuelstation") {
+            await FuelStation.create({
+                userId: newUser._id,
+                name, phone,
+                address: address || "",
+                fuelTypes: fuelTypes || ["Petrol"],
+                pricePerLitre: pricePerLitre || {},
+                isApproved: false, // requires admin approval
+                location: loc,
+            });
+        }
 
         res.status(201).json({ message: "User registered successfully" });
 
