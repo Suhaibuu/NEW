@@ -75,6 +75,9 @@ router.post("/login", async (req, res) => {
     try {
         const { email, password } = req.body;
 
+        if (!email || !password)
+            return res.status(400).json({ message: "Email and password are required" });
+
         const user = await User.findOne({ email });
         if (!user)
             return res.status(400).json({ message: "User not found" });
@@ -85,11 +88,14 @@ router.post("/login", async (req, res) => {
 
         const token = jwt.sign(
             { id: user._id, role: user.role },
-            process.env.JWT_SECRET || "secretkey",
+            process.env.JWT_SECRET,
             { expiresIn: "1d" }
         );
 
-        res.json({ token, user });
+        // Strip password hash before sending
+        const { password: _pw, ...safeUser } = user.toObject();
+
+        res.json({ token, user: safeUser });
 
     } catch (error) {
         res.status(500).json({ error: error.message });

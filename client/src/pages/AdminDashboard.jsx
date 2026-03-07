@@ -1,15 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import axios from 'axios'
-import { useAuth, getToken } from '../context/AuthContext'
+import { useAuth } from '../context/AuthContext'
+import api from '../api/axios'
 import '../styles/AdminDashboard.css'
-
-// axios instance that always sends the JWT
-const api = axios.create()
-api.interceptors.request.use(cfg => {
-    cfg.headers.Authorization = `Bearer ${getToken()}`
-    return cfg
-})
 
 const TABS = ['Overview', 'Mechanics', 'Fuel Stations', 'Users']
 
@@ -153,7 +146,7 @@ export default function AdminDashboard() {
             {/* ── Toast ── */}
             {toast && <div className={`admin-toast ${toast.type}`}>{toast.msg}</div>}
 
-            <main className="admin-main">
+            <main className="admin-main"><div className="admin-main-inner">
 
                 {/* ══ OVERVIEW ══ */}
                 {activeTab === 'Overview' && (
@@ -288,7 +281,7 @@ export default function AdminDashboard() {
                         )}
                     </div>
                 )}
-            </main>
+            </div></main>
         </div>
     )
 }

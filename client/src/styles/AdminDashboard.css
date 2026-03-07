@@ -1,11 +1,12 @@
 /* ── Admin Page Layout ── */
 .admin-page {
-    min-height: 100vh;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
     background: var(--bg);
     color: var(--text);
     font-family: 'Inter', sans-serif;
-    display: flex;
-    flex-direction: column;
+    overflow: hidden;
 }
 
 /* ── Header ── */
@@ -17,8 +18,7 @@
     height: 60px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
+    flex-shrink: 0;
     z-index: 100;
 }
 
@@ -71,6 +71,7 @@
     border-bottom: 1px solid var(--border);
     background: var(--surface);
     position: relative;
+    flex-shrink: 0;
 }
 
 /* Sliding underline */
@@ -131,9 +132,12 @@
 /* ── Main ── */
 .admin-main {
     flex: 1;
+    overflow-y: auto;
     padding: 28px;
+}
+
+.admin-main-inner {
     max-width: 1200px;
-    width: 100%;
     margin: 0 auto;
 }
 
@@ -527,4 +531,29 @@
     text-align: center;
     color: var(--text-muted);
     font-size: 14px;
+}
+/* ── Mobile Responsiveness ────────────────────────────────── */
+@media (max-width: 768px) {
+    .admin-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 12px;
+    }
+    .admin-main {
+        padding: 12px;
+    }
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 10px;
+    }
+    .admin-tabs {
+        overflow-x: auto;
+        padding-bottom: 2px;
+    }
+    .admin-tab {
+        white-space: nowrap;
+        font-size: 13px;
+        padding: 8px 12px;
+    }
 }

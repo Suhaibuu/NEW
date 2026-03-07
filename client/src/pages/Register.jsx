@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import axios from 'axios'
 import { useAuth } from '../context/AuthContext'
+import { useToast } from '../components/Toast'
+import api from '../api/axios'
 import LocationPicker from '../components/LocationPicker'
 import '../styles/Auth.css'
 
@@ -13,6 +14,7 @@ const ROLES = [
 
 export default function Register() {
     const { login } = useAuth()
+    const { toast } = useToast()
     const navigate = useNavigate()
 
     const [role, setRole] = useState('customer')
@@ -72,10 +74,10 @@ export default function Register() {
                 payload.coordinates = [coordinates.lng, coordinates.lat]
             }
 
-            await axios.post('/api/auth/register', payload)
+            await api.post('/api/auth/register', payload)
 
             // Auto-login
-            const loginRes = await axios.post('/api/auth/login', {
+            const loginRes = await api.post('/api/auth/login', {
                 email: form.email,
                 password: form.password,
             })

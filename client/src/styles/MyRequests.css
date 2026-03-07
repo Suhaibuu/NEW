@@ -1,9 +1,10 @@
 .mreq-page {
-    min-height: 100vh;
-    background: var(--bg);
+    height: 100vh;
     display: flex;
     flex-direction: column;
+    background: var(--bg);
     font-family: 'Inter', sans-serif;
+    overflow: hidden;
 }
 
 /* Header */
@@ -15,8 +16,7 @@
     height: 56px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
+    flex-shrink: 0;
     z-index: 10;
 }
 
@@ -76,10 +76,13 @@
 /* Main */
 .mreq-main {
     flex: 1;
+    overflow-y: auto;
+    padding: 32px 20px;
+}
+
+.mreq-main-inner {
     max-width: 700px;
-    width: 100%;
-    margin: 32px auto;
-    padding: 0 20px;
+    margin: 0 auto;
 }
 
 .mreq-loading,

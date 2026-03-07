@@ -1,14 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import axios from 'axios'
-import { useAuth, getToken } from '../context/AuthContext'
+import { useAuth } from '../context/AuthContext'
+import api from '../api/axios'
 import '../styles/ProviderDashboard.css'
-
-const api = axios.create()
-api.interceptors.request.use(cfg => {
-    cfg.headers.Authorization = `Bearer ${getToken()}`
-    return cfg
-})
 
 const FUEL_TYPES = ['Petrol', 'Diesel', 'CNG', 'EV']
 const TABS = ['Requests', 'Feedback', 'Profile']
@@ -186,7 +180,7 @@ export default function StationDashboard() {
             {/* ── Toast ── */}
             {toast && <div className={`provider-toast ${toast.type}`}>{toast.msg}</div>}
 
-            <main className="provider-main">
+            <main className="provider-main"><div className="provider-main-inner">
 
                 {/* ══ REQUESTS ══ */}
                 {activeTab === 'Requests' && (
@@ -416,7 +410,7 @@ export default function StationDashboard() {
                         </div>
                     </div>
                 )}
-            </main>
+            </div></main>
         </div>
     )
 }

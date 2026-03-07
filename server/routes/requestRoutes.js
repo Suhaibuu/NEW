@@ -1,10 +1,45 @@
 import express from "express";
 import ServiceRequest from "../models/ServiceRequest.js";
+import Mechanic from "../models/Mechanic.js";
+import FuelStation from "../models/FuelStation.js";
 import User from "../models/User.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 
 const router = express.Router();
-router.use(authMiddleware); // all request routes need a logged-in user
+router.use(authMiddleware);
+
+// Helper: resolve the provider document _id for the logged-in user
+async function getProviderDocId(userId, role) {
+    if (role === "mechanic") {
+        const m = await Mechanic.findOne({ userId });
+        return m?._id?.toString();
+    }
+    if (role === "fuelstation") {
+        const s = await FuelStation.findOne({ userId });
+        return s?._id?.toString();
+    }
+    return null;
+}
+
+// Middleware: confirm caller owns the request as provider (or is admin)
+async function requireProviderOwnership(req, res, next) {
+    try {
+        const { role, id } = req.user;
+        if (role === "admin") return next(); // admins can always act
+
+        const reqDoc = await ServiceRequest.findById(req.params.id);
+        if (!reqDoc) return res.status(404).json({ message: "Request not found" });
+
+        const providerDocId = await getProviderDocId(id, role);
+        if (!providerDocId || providerDocId !== reqDoc.providerId.toString())
+            return res.status(403).json({ message: "Not authorised to act on this request" });
+
+        req.serviceRequest = reqDoc; // pass along to handler
+        next();
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+}
 
 /* ─────────────────────────────────────────────────────────────
    POST /api/requests
@@ -79,7 +114,7 @@ router.get("/incoming", async (req, res) => {
 /* ─────────────────────────────────────────────────────────────
    PATCH /api/requests/:id/accept
 ───────────────────────────────────────────────────────────── */
-router.patch("/:id/accept", async (req, res) => {
+router.patch("/:id/accept", requireProviderOwnership, async (req, res) => {
     try {
         const reqDoc = await ServiceRequest.findByIdAndUpdate(
             req.params.id,
@@ -96,7 +131,7 @@ router.patch("/:id/accept", async (req, res) => {
 /* ─────────────────────────────────────────────────────────────
    PATCH /api/requests/:id/reject
 ───────────────────────────────────────────────────────────── */
-router.patch("/:id/reject", async (req, res) => {
+router.patch("/:id/reject", requireProviderOwnership, async (req, res) => {
     try {
         const reqDoc = await ServiceRequest.findByIdAndUpdate(
             req.params.id,
@@ -113,7 +148,7 @@ router.patch("/:id/reject", async (req, res) => {
 /* ─────────────────────────────────────────────────────────────
    PATCH /api/requests/:id/complete
 ───────────────────────────────────────────────────────────── */
-router.patch("/:id/complete", async (req, res) => {
+router.patch("/:id/complete", requireProviderOwnership, async (req, res) => {
     try {
         const reqDoc = await ServiceRequest.findByIdAndUpdate(
             req.params.id,
@@ -128,14 +163,20 @@ router.patch("/:id/complete", async (req, res) => {
 });
 
 /* ─────────────────────────────────────────────────────────────
-   GET /api/requests/all  (admin only — for overview)
+   GET /api/requests/all  (admin only — with pagination)
 ───────────────────────────────────────────────────────────── */
 router.get("/all", async (req, res) => {
     try {
         if (req.user.role !== "admin")
             return res.status(403).json({ message: "Admin only" });
-        const requests = await ServiceRequest.find().sort({ createdAt: -1 }).limit(100);
-        res.json(requests);
+        const page = Math.max(1, parseInt(req.query.page) || 1);
+        const limit = Math.min(100, parseInt(req.query.limit) || 20);
+        const skip = (page - 1) * limit;
+        const [requests, total] = await Promise.all([
+            ServiceRequest.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
+            ServiceRequest.countDocuments(),
+        ]);
+        res.json({ requests, total, page, pages: Math.ceil(total / limit) });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }

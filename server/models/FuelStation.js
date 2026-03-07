@@ -12,7 +12,7 @@ const fuelStationSchema = new mongoose.Schema({
         CNG: { type: Number, default: 0 },
     },
     isAvailable: { type: Boolean, default: true },
-    isApproved: { type: Boolean, default: true }, // admin can toggle
+    isApproved: { type: Boolean, default: false }, // admin can toggle
     rating: { type: Number, default: 0 },
     location: {
         type: { type: String, default: "Point" },

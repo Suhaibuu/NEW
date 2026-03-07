@@ -1,29 +1,44 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import axios from 'axios'
 import { useAuth } from '../context/AuthContext'
+import { useToast } from '../components/Toast'
+import api from '../api/axios'
 import '../styles/Auth.css'
 
 export default function Login() {
     const { login } = useAuth()
+    const { toast } = useToast()
     const navigate = useNavigate()
 
     const [form, setForm] = useState({ email: '', password: '' })
-    const [error, setError] = useState('')
+    const [errors, setErrors] = useState({})
     const [loading, setLoading] = useState(false)
 
-    const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+    const handleChange = (e) => {
+        setForm({ ...form, [e.target.name]: e.target.value })
+        setErrors(prev => ({ ...prev, [e.target.name]: '' }))
+    }
+
+    const validate = () => {
+        const errs = {}
+        if (!form.email.trim()) errs.email = 'Email is required'
+        else if (!/\S+@\S+\.\S+/.test(form.email)) errs.email = 'Enter a valid email'
+        if (!form.password) errs.password = 'Password is required'
+        else if (form.password.length < 6) errs.password = 'Password must be at least 6 characters'
+        return errs
+    }
 
     const handleSubmit = async (e) => {
         e.preventDefault()
-        setError('')
+        const errs = validate()
+        if (Object.keys(errs).length) return setErrors(errs)
+
         setLoading(true)
         try {
-            const res = await axios.post('/api/auth/login', form)
+            const res = await api.post('/api/auth/login', form)
             const { token, user } = res.data
             login(user, token)
-
-            // Redirect based on role
+            toast(`Welcome back, ${user.name}! 👋`)
             const routes = {
                 customer: '/map',
                 mechanic: '/mechanic/dashboard',
@@ -32,7 +47,8 @@ export default function Login() {
             }
             navigate(routes[user.role] || '/map')
         } catch (err) {
-            setError(err.response?.data?.message || 'Login failed. Try again.')
+            const msg = err.response?.data?.message || 'Login failed. Try again.'
+            toast(msg, 'error')
         } finally {
             setLoading(false)
         }
@@ -45,7 +61,7 @@ export default function Login() {
                 <h1 className="auth-title">Welcome back</h1>
                 <p className="auth-subtitle">Sign in to OnRoad Assist</p>
 
-                <form onSubmit={handleSubmit} className="auth-form">
+                <form onSubmit={handleSubmit} className="auth-form" noValidate>
                     <div className="form-group">
                         <label>Email</label>
                         <input
@@ -54,8 +70,9 @@ export default function Login() {
                             placeholder="you@example.com"
                             value={form.email}
                             onChange={handleChange}
-                            required
+                            className={errors.email ? 'input-error' : ''}
                         />
+                        {errors.email && <span className="field-error">{errors.email}</span>}
                     </div>
                     <div className="form-group">
                         <label>Password</label>
@@ -65,11 +82,10 @@ export default function Login() {
                             placeholder="••••••••"
                             value={form.password}
                             onChange={handleChange}
-                            required
+                            className={errors.password ? 'input-error' : ''}
                         />
+                        {errors.password && <span className="field-error">{errors.password}</span>}
                     </div>
-
-                    {error && <div className="auth-error">⚠ {error}</div>}
 
                     <button type="submit" className="auth-btn" disabled={loading}>
                         {loading ? 'Signing in…' : 'Sign In'}
@@ -77,7 +93,7 @@ export default function Login() {
                 </form>
 
                 <p className="auth-switch">
-                    Don't have an account? <Link to="/register">Register here</Link>
+                    Don&apos;t have an account? <Link to="/register">Register here</Link>
                 </p>
             </div>
         </div>

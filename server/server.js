@@ -1,11 +1,12 @@
 import dns from "dns";
 dns.setDefaultResultOrder("ipv4first");
-dns.setServers(["8.8.8.8", "8.8.4.4"]); // Use Google DNS to bypass network SRV block
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
 import dotenv from "dotenv";
+import rateLimit from "express-rate-limit";
 import authRoutes from "./routes/authRoutes.js";
 import searchRoutes from "./routes/searchRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
@@ -14,12 +15,43 @@ import feedbackRoutes from "./routes/feedbackRoutes.js";
 import profileRoutes from "./routes/profileRoutes.js";
 dotenv.config();
 
+// ── Startup environment validation ──────────────────────────
+const REQUIRED_ENV = ["MONGO_URI", "JWT_SECRET"];
+const missing = REQUIRED_ENV.filter((k) => !process.env[k]);
+if (missing.length) {
+    console.error(`❌ Missing required environment variables: ${missing.join(", ")}`);
+    process.exit(1);
+}
+
 const app = express();
-app.use(cors());
+
+// ── CORS — restrict to known origin in production ───────────
+const allowedOrigins = process.env.CLIENT_URL
+    ? process.env.CLIENT_URL.split(",").map((o) => o.trim())
+    : ["http://localhost:5173", "http://localhost:4173"];
+
+app.use(cors({
+    origin: (origin, cb) => {
+        // Allow server-to-server (no origin) or listed origins
+        if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+        cb(new Error(`CORS: origin ${origin} not allowed`));
+    },
+    credentials: true,
+}));
+
 app.use(express.json());
 
+// ── Rate limiting on auth routes ─────────────────────────────
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 20,
+    message: { message: "Too many attempts. Please try again later." },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
 app.get("/", (req, res) => { res.send("Roadside Assistance API Running"); });
-app.use("/api/auth", authRoutes);
+app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/requests", requestRoutes);

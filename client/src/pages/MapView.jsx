@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import axios from 'axios'
+import api from '../api/axios'
 import { useAuth } from '../context/AuthContext'
 import RequestModal from '../components/RequestModal'
 import '../styles/MapView.css'
@@ -32,9 +32,9 @@ const userIcon = new L.Icon({
     iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34],
 })
 
-// Data is seeded around Mananthavady — always search from here for demo
-const DEMO_CENTER = [11.8013, 76.0053]   // [lat, lng] Mananthavady
-const SEARCH_RADIUS = 200000             // 200 km — covers all seeded data
+// Fallback centre — only used if GPS is denied
+const DEMO_CENTER = [11.8013, 76.0053]  // Mananthavady
+const SEARCH_RADIUS = 200000            // 200 km
 
 function RecenterMap({ position }) {
     const map = useMap()
@@ -48,48 +48,27 @@ export default function MapView() {
 
     const handleLogout = () => { logout(); navigate('/login') }
 
+    // userPos is [lat, lng] — null until GPS resolves
     const [userPos, setUserPos] = useState(null)
+    const [locationStatus, setLocationStatus] = useState('Fetching your location…')
+    const [usingFallback, setUsingFallback] = useState(false)
+
     const [fuelResults, setFuelResults] = useState([])
     const [mechanicResults, setMechanicResults] = useState([])
     const [activeTab, setActiveTab] = useState('fuel')
     const [loading, setLoading] = useState(false)
-    const [locationStatus, setLocationStatus] = useState('Fetching your location…')
     const [selectedId, setSelectedId] = useState(null)
-    const [modal, setModal] = useState(null)  // { item, type }
+    const [modal, setModal] = useState(null)
     const [successMsg, setSuccessMsg] = useState('')
     const mapRef = useRef(null)
 
-    // Try GPS on mount but don't block the search
-    useEffect(() => {
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                    setUserPos([pos.coords.latitude, pos.coords.longitude])
-                    setLocationStatus('Your location found ✓')
-                },
-                () => {
-                    setUserPos(DEMO_CENTER)
-                    setLocationStatus('Showing Mananthavady, Wayanad')
-                }
-            )
-        } else {
-            setUserPos(DEMO_CENTER)
-            setLocationStatus('Showing Mananthavady, Wayanad')
-        }
-    }, [])
-
-    // Auto-load BOTH fuel stations AND mechanics on first render
-    useEffect(() => {
-        loadAll()
-    }, [])
-
-    const loadAll = async () => {
+    // loadAll accepts the position directly so it always uses the latest coords
+    const loadAll = useCallback(async (lat, lng) => {
         setLoading(true)
-        const [lat, lng] = DEMO_CENTER
         try {
             const [fuelRes, mechRes] = await Promise.all([
-                axios.get('/api/search/nearby', { params: { lat, lng, type: 'fuel', radius: SEARCH_RADIUS } }),
-                axios.get('/api/search/nearby', { params: { lat, lng, type: 'mechanic', radius: SEARCH_RADIUS } }),
+                api.get('/api/search/nearby', { params: { lat, lng, type: 'fuel', radius: SEARCH_RADIUS } }),
+                api.get('/api/search/nearby', { params: { lat, lng, type: 'mechanic', radius: SEARCH_RADIUS } }),
             ])
             setFuelResults(fuelRes.data.results || [])
             setMechanicResults(mechRes.data.results || [])
@@ -98,7 +77,39 @@ export default function MapView() {
         } finally {
             setLoading(false)
         }
-    }
+    }, [])
+
+    // Get GPS first, THEN load nearby results using real coordinates
+    useEffect(() => {
+        if (!navigator.geolocation) {
+            const [lat, lng] = DEMO_CENTER
+            setUserPos(DEMO_CENTER)
+            setLocationStatus('GPS not supported — showing Mananthavady')
+            setUsingFallback(true)
+            loadAll(lat, lng)
+            return
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                const lat = pos.coords.latitude
+                const lng = pos.coords.longitude
+                setUserPos([lat, lng])
+                setLocationStatus('Your location found ✓')
+                setUsingFallback(false)
+                loadAll(lat, lng)   // ← real GPS coords
+            },
+            () => {
+                // GPS denied or unavailable — fall back to demo area
+                const [lat, lng] = DEMO_CENTER
+                setUserPos(DEMO_CENTER)
+                setLocationStatus('Location unavailable — showing Mananthavady')
+                setUsingFallback(true)
+                loadAll(lat, lng)   // ← fallback coords
+            },
+            { timeout: 8000, maximumAge: 60000 }
+        )
+    }, [loadAll])
 
     const flyToItem = (item) => {
         const [lng, lat] = item.location.coordinates
@@ -109,7 +120,7 @@ export default function MapView() {
     }
 
     const openModal = (item, type) => {
-        if (user?.role !== 'customer') return // only customers can request
+        if (user?.role !== 'customer') return
         setModal({ item, type })
     }
 
@@ -119,8 +130,10 @@ export default function MapView() {
         setTimeout(() => setSuccessMsg(''), 5000)
     }
 
-    // Sidebar list is whichever tab is active
     const sidebarItems = activeTab === 'fuel' ? fuelResults : mechanicResults
+
+    // Label shown next to distance — "from you" vs "from Mananthavady"
+    const distanceLabel = usingFallback ? 'from Mananthavady' : 'from you'
 
     return (
         <div className="map-page">
@@ -130,10 +143,14 @@ export default function MapView() {
                 <div className="header-brand">
                     <span className="header-icon">🛣️</span>
                     <span className="header-title">OnRoad Assist</span>
-                    <span className="header-region">📌 Mananthavady / Thalappuzha, Wayanad</span>
+                    {usingFallback && (
+                        <span className="header-region">📌 Mananthavady / Thalappuzha, Wayanad</span>
+                    )}
                 </div>
                 <div className="header-right">
-                    <div className="header-status">{locationStatus}</div>
+                    <div className={`header-status ${usingFallback ? 'status-warn' : 'status-ok'}`}>
+                        {locationStatus}
+                    </div>
                     {user && (
                         <div className="header-user">
                             <span className="user-name">👤 {user.name}</span>
@@ -177,9 +194,14 @@ export default function MapView() {
                         </div>
                     </div>
 
+                    {/* Show spinner while GPS is still resolving */}
+                    {!userPos && (
+                        <div className="loading-spin">📍 Getting your location…</div>
+                    )}
+
                     {loading && <div className="loading-spin">Loading nearby services…</div>}
 
-                    {!loading && sidebarItems.length === 0 && (
+                    {!loading && userPos && sidebarItems.length === 0 && (
                         <div className="sidebar-empty">
                             <p>No results found.<br />Make sure the backend server is running.</p>
                         </div>
@@ -195,7 +217,8 @@ export default function MapView() {
                                 <div className="result-name">
                                     {activeTab === 'fuel' ? '⛽' : '🔧'} {item.name}
                                 </div>
-                                <div className="result-meta">📍 {item.distanceKm} km from Mananthavady</div>
+                                {/* Distance is now always relative to the search origin (user's real position or fallback) */}
+                                <div className="result-meta">📍 {item.distanceKm} km {distanceLabel}</div>
                                 {activeTab === 'fuel' ? (
                                     <div className="result-detail">
                                         {item.fuelTypes?.join(' · ')}
@@ -228,13 +251,16 @@ export default function MapView() {
                             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                         />
 
-                        {/* Recenter if GPS is found */}
-                        {userPos && userPos !== DEMO_CENTER && <RecenterMap position={userPos} />}
+                        {/* Recenter map once GPS resolves */}
+                        {userPos && <RecenterMap position={userPos} />}
 
-                        {/* User pin (only if GPS found and different from demo center) */}
+                        {/* User's position pin */}
                         {userPos && (
                             <Marker position={userPos} icon={userIcon}>
-                                <Popup>📍 <strong>You are here</strong></Popup>
+                                <Popup>
+                                    📍 <strong>{usingFallback ? 'Demo Location (Mananthavady)' : 'You are here'}</strong>
+                                    {usingFallback && <><br /><small>GPS unavailable — grant location access for accurate distances</small></>}
+                                </Popup>
                             </Marker>
                         )}
 
@@ -251,7 +277,7 @@ export default function MapView() {
                                     <Popup>
                                         <div className="popup-content">
                                             <strong>⛽ {item.name}</strong><br />
-                                            📍 {item.distanceKm} km from Mananthavady<br />
+                                            📍 {item.distanceKm} km {distanceLabel}<br />
                                             {item.fuelTypes?.join(', ')}<br />
                                             💰 Petrol: ₹{item.pricePerLitre?.Petrol}/L | Diesel: ₹{item.pricePerLitre?.Diesel}/L<br />
                                             {item.fuelTypes?.includes('CNG') && <>🔵 CNG: ₹{item.pricePerLitre?.CNG}/L<br /></>}
@@ -285,7 +311,7 @@ export default function MapView() {
                                     <Popup>
                                         <div className="popup-content">
                                             <strong>🔧 {item.name}</strong><br />
-                                            📍 {item.distanceKm} km from Mananthavady<br />
+                                            📍 {item.distanceKm} km {distanceLabel}<br />
                                             {item.skills?.join(', ')}<br />
                                             ⏱ {item.experience} yrs experience<br />
                                             <span className={item.isAvailable ? 'popup-available' : 'popup-unavailable'}>

@@ -1,14 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import axios from 'axios'
-import { useAuth, getToken } from '../context/AuthContext'
+import { useAuth } from '../context/AuthContext'
+import api from '../api/axios'
 import '../styles/MyRequests.css'
-
-const api = axios.create()
-api.interceptors.request.use(cfg => {
-    cfg.headers.Authorization = `Bearer ${getToken()}`
-    return cfg
-})
 
 const STATUS_COLORS = {
     pending: { bg: 'rgba(245,158,11,0.12)', border: '#f59e0b', color: '#f59e0b' },
@@ -92,7 +86,7 @@ export default function MyRequests() {
                 </div>
             </header>
 
-            <main className="mreq-main">
+            <main className="mreq-main"><div className="mreq-main-inner">
                 {loading && <div className="mreq-loading">Loading your requests…</div>}
                 {error && <div className="mreq-error">{error}</div>}
 
@@ -157,7 +151,7 @@ export default function MyRequests() {
                         )
                     })}
                 </div>
-            </main>
+            </div></main>
 
             {/* ── Feedback Modal ── */}
             {fbModal && (

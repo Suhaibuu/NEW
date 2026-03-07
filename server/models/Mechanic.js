@@ -8,7 +8,7 @@ const mechanicSchema = new mongoose.Schema({
     serviceArea: { type: String },
     experience: { type: Number, default: 1 }, // years
     isAvailable: { type: Boolean, default: true },
-    isApproved: { type: Boolean, default: true }, // admin approval
+    isApproved: { type: Boolean, default: false }, // admin approval
     rating: { type: Number, default: 0 },
     location: {
         type: { type: String, default: "Point" },
