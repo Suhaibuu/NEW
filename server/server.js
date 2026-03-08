@@ -66,7 +66,7 @@ app.use("/api/feedback", feedbackRoutes);
 app.use("/api/profile", profileRoutes);
 
 // ── SPA fallback — serve index.html for all non-API routes ──
-app.get("*", (req, res) => {
+app.get("/{*splat}", (req, res) => {
     res.sendFile(path.join(clientBuild, "index.html"));
 });
 
