@@ -2,6 +2,11 @@ import dns from "dns";
 dns.setDefaultResultOrder("ipv4first");
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
+import path from "path";
+import { fileURLToPath } from "url";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
@@ -50,13 +55,20 @@ const authLimiter = rateLimit({
     legacyHeaders: false,
 });
 
-app.get("/", (req, res) => { res.send("Roadside Assistance API Running"); });
+// ── Serve React client build ─────────────────────────────
+const clientBuild = path.join(__dirname, "..", "client", "dist");
+app.use(express.static(clientBuild));
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/requests", requestRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/profile", profileRoutes);
+
+// ── SPA fallback — serve index.html for all non-API routes ──
+app.get("*", (req, res) => {
+    res.sendFile(path.join(clientBuild, "index.html"));
+});
 
 mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("MongoDB Connected"))
