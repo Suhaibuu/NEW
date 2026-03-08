@@ -1,7 +1,11 @@
 import axios from 'axios'
 
+const API_BASE = import.meta.env.PROD
+    ? 'https://on-road-assistance.onrender.com'
+    : '/'
+
 const api = axios.create({
-    baseURL: '/',
+    baseURL: API_BASE,
     timeout: 15000,
 })
 
