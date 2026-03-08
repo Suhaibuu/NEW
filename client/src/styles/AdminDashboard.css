@@ -532,6 +532,7 @@
     color: var(--text-muted);
     font-size: 14px;
 }
+
 /* ── Mobile Responsiveness ────────────────────────────────── */
 @media (max-width: 768px) {
     .admin-header {
@@ -539,21 +540,84 @@
         align-items: flex-start;
         gap: 8px;
         padding: 12px;
+        height: auto;
     }
+
+    .admin-header-right {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
     .admin-main {
-        padding: 12px;
+        padding: 16px 12px;
     }
+
     .stats-grid {
         grid-template-columns: repeat(2, 1fr) !important;
         gap: 10px;
     }
+
+    .stat-card {
+        padding: 16px 12px;
+    }
+
+    .stat-value {
+        font-size: 24px;
+    }
+
     .admin-tabs {
         overflow-x: auto;
-        padding-bottom: 2px;
+        padding: 8px 12px 0;
+        -webkit-overflow-scrolling: touch;
     }
+
+    .admin-tabs::after {
+        left: 12px;
+    }
+
     .admin-tab {
         white-space: nowrap;
         font-size: 13px;
         padding: 8px 12px;
+    }
+
+    .cards-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .provider-card {
+        padding: 14px;
+    }
+
+    .card-actions {
+        flex-direction: column;
+    }
+
+    .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .filter-bar {
+        flex-wrap: wrap;
+    }
+
+    .action-btns {
+        flex-direction: column;
+    }
+
+    .act-btn {
+        text-align: center;
+    }
+
+    .users-table {
+        font-size: 12px;
+    }
+
+    .users-table th,
+    .users-table td {
+        padding: 8px 10px;
     }
 }

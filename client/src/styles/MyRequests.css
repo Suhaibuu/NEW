@@ -371,3 +371,36 @@
     border-color: #e2e8f0;
     color: #e2e8f0;
 }
+
+/* ── Mobile Responsiveness ────────────────────────────────── */
+@media (max-width: 768px) {
+    .mreq-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 10px 12px;
+        height: auto;
+    }
+    .mreq-right {
+        width: 100%;
+        justify-content: space-between;
+    }
+    .mreq-main {
+        padding: 16px 12px;
+    }
+    .mreq-card {
+        padding: 14px;
+    }
+    .mreq-card-top {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+    .fb-modal {
+        padding: 24px 20px;
+        border-radius: 14px;
+    }
+    .fb-star {
+        font-size: 1.8rem;
+    }
+}

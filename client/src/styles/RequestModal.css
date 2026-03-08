@@ -296,3 +296,30 @@
     color: #f59e0b;
     text-align: center;
 }
+
+/* ── Mobile Responsiveness ────────────────────────────────── */
+@media (max-width: 768px) {
+    .modal-card {
+        padding: 20px 16px;
+        border-radius: 16px;
+        max-width: 95vw;
+    }
+
+    .modal-title {
+        font-size: 15px;
+    }
+
+    .fuel-type-btns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .modal-actions {
+        flex-direction: column;
+    }
+
+    .btn-confirm,
+    .btn-cancel {
+        flex: unset;
+    }
+}
