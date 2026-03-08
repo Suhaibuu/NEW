@@ -34,13 +34,14 @@ export default function StationDashboard() {
 
     const pollRef = useRef(null)
     useEffect(() => {
+        clearInterval(pollRef.current)
         if (activeTab === 'Requests') {
             fetchRequests()
             pollRef.current = setInterval(fetchRequests, 30000)
         }
-        if (activeTab === 'Feedback' && profile) fetchFeedback()
+        if (activeTab === 'Feedback') fetchFeedback()
         return () => clearInterval(pollRef.current)
-    }, [activeTab, filter, profile])
+    }, [activeTab, filter])
 
     const fetchProfile = async () => {
         try {
@@ -51,10 +52,9 @@ export default function StationDashboard() {
     }
 
     const fetchRequests = async () => {
-        if (!profile) return
         setLoading(true)
         try {
-            const res = await api.get('/api/requests/incoming', { params: { providerId: profile._id } })
+            const res = await api.get('/api/requests/incoming')
             let data = res.data
             if (filter !== 'all') data = data.filter(r => r.status === filter)
             setRequests(data)
@@ -63,6 +63,7 @@ export default function StationDashboard() {
     }
 
     const fetchFeedback = async () => {
+        if (!profile?._id) return
         setLoading(true)
         try {
             const res = await api.get(`/api/feedback/provider/${profile._id}`)
@@ -72,18 +73,33 @@ export default function StationDashboard() {
     }
 
     const acceptRequest = async (id) => {
-        try { await api.patch(`/api/requests/${id}/accept`); showToast('Request accepted ✓'); fetchRequests() }
-        catch { showToast('Action failed', 'error') }
+        try {
+            await api.patch(`/api/requests/${id}/accept`)
+            showToast('Request accepted ✓')
+            fetchRequests()
+        } catch (err) {
+            showToast(err.response?.data?.message || err.response?.data?.error || 'Failed to accept request', 'error')
+        }
     }
 
     const rejectRequest = async (id) => {
-        try { await api.patch(`/api/requests/${id}/reject`); showToast('Request rejected', 'warn'); fetchRequests() }
-        catch { showToast('Action failed', 'error') }
+        try {
+            await api.patch(`/api/requests/${id}/reject`)
+            showToast('Request rejected', 'warn')
+            fetchRequests()
+        } catch (err) {
+            showToast(err.response?.data?.message || err.response?.data?.error || 'Failed to reject request', 'error')
+        }
     }
 
     const completeRequest = async (id) => {
-        try { await api.patch(`/api/requests/${id}/complete`); showToast('Order completed ✓'); fetchRequests() }
-        catch { showToast('Action failed', 'error') }
+        try {
+            await api.patch(`/api/requests/${id}/complete`)
+            showToast('Order completed ✓')
+            fetchRequests()
+        } catch (err) {
+            showToast(err.response?.data?.message || err.response?.data?.error || 'Failed to complete request', 'error')
+        }
     }
 
     const toggleAvailability = async () => {

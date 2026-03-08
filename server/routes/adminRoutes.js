@@ -2,6 +2,7 @@ import express from "express";
 import Mechanic from "../models/Mechanic.js";
 import FuelStation from "../models/FuelStation.js";
 import User from "../models/User.js";
+import ServiceRequest from "../models/ServiceRequest.js";
 import authMiddleware, { allowRoles } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -13,16 +14,17 @@ router.use(allowRoles("admin"));
 /* ── STATS ─────────────────────────────────────── */
 router.get("/stats", async (req, res) => {
     try {
-        const [mechanics, stations, users] = await Promise.all([
+        const [mechanics, stations, users, totalRequests, pendingMechanics, pendingStations] = await Promise.all([
             Mechanic.countDocuments(),
             FuelStation.countDocuments(),
             User.countDocuments(),
+            ServiceRequest.countDocuments(),
+            Mechanic.countDocuments({ isApproved: false }),
+            FuelStation.countDocuments({ isApproved: false }),
         ]);
-        const pendingMechanics = await Mechanic.countDocuments({ isApproved: false });
-        const pendingStations = await FuelStation.countDocuments({ isApproved: false });
-        res.json({ mechanics, stations, users, pendingMechanics, pendingStations });
+        res.json({ mechanics, stations, users, totalRequests, pendingMechanics, pendingStations });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -36,7 +38,7 @@ router.get("/mechanics", async (req, res) => {
         const mechanics = await Mechanic.find(filter).sort({ createdAt: -1 });
         res.json(mechanics);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -46,7 +48,7 @@ router.patch("/mechanics/:id/approve", async (req, res) => {
         if (!m) return res.status(404).json({ message: "Mechanic not found" });
         res.json({ message: "Mechanic approved", mechanic: m });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -56,7 +58,7 @@ router.patch("/mechanics/:id/reject", async (req, res) => {
         if (!m) return res.status(404).json({ message: "Mechanic not found" });
         res.json({ message: "Mechanic rejected", mechanic: m });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -65,7 +67,7 @@ router.delete("/mechanics/:id", async (req, res) => {
         await Mechanic.findByIdAndDelete(req.params.id);
         res.json({ message: "Mechanic deleted" });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -79,7 +81,7 @@ router.get("/stations", async (req, res) => {
         const stations = await FuelStation.find(filter).sort({ createdAt: -1 });
         res.json(stations);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -89,7 +91,7 @@ router.patch("/stations/:id/approve", async (req, res) => {
         if (!s) return res.status(404).json({ message: "Station not found" });
         res.json({ message: "Station approved", station: s });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -99,7 +101,7 @@ router.patch("/stations/:id/reject", async (req, res) => {
         if (!s) return res.status(404).json({ message: "Station not found" });
         res.json({ message: "Station rejected", station: s });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -108,7 +110,7 @@ router.delete("/stations/:id", async (req, res) => {
         await FuelStation.findByIdAndDelete(req.params.id);
         res.json({ message: "Station deleted" });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -118,7 +120,7 @@ router.get("/users", async (req, res) => {
         const users = await User.find({}, "-password").sort({ createdAt: -1 });
         res.json(users);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -129,7 +131,7 @@ router.delete("/users/:id", async (req, res) => {
         await User.findByIdAndDelete(req.params.id);
         res.json({ message: "User deleted" });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 

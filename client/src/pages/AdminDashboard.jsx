@@ -156,6 +156,7 @@ export default function AdminDashboard() {
                             <StatCard icon="🔧" label="Total Mechanics" value={stats?.mechanics ?? '…'} />
                             <StatCard icon="⛽" label="Total Fuel Stations" value={stats?.stations ?? '…'} />
                             <StatCard icon="👥" label="Total Users" value={stats?.users ?? '…'} />
+                            <StatCard icon="📋" label="Total Requests" value={stats?.totalRequests ?? '…'} />
                             <StatCard icon="⏳" label="Pending Mechanics" value={stats?.pendingMechanics ?? '…'} highlight />
                             <StatCard icon="⏳" label="Pending Stations" value={stats?.pendingStations ?? '…'} highlight />
                         </div>

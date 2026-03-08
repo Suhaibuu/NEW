@@ -1,13 +1,6 @@
 import { useState } from 'react'
-import axios from 'axios'
-import { getToken } from '../context/AuthContext'
+import api from '../api/axios'
 import '../styles/RequestModal.css'
-
-const api = axios.create()
-api.interceptors.request.use(cfg => {
-    cfg.headers.Authorization = `Bearer ${getToken()}`
-    return cfg
-})
 
 export default function RequestModal({ item, type, userPos, onClose, onSuccess }) {
     const [fuelType, setFuelType] = useState(item.fuelTypes?.[0] || 'Petrol')
@@ -26,7 +19,7 @@ export default function RequestModal({ item, type, userPos, onClose, onSuccess }
                 type,
                 providerId: item._id,
                 providerName: item.name,
-                // Use user's GPS; fallback to provider location
+                // Use user's GPS position; fallback to provider location
                 coordinates: userPos ? [userPos[1], userPos[0]] : [lng, lat],
                 ...(type === 'fuel' && { fuelType, fuelQuantity: Number(fuelQuantity) }),
                 ...(type === 'mechanic' && { problem }),
@@ -120,7 +113,7 @@ export default function RequestModal({ item, type, userPos, onClose, onSuccess }
                     <div className="modal-actions">
                         <button type="button" className="btn-cancel" onClick={onClose}>Cancel</button>
                         <button type="submit" className="btn-confirm" disabled={loading || !item.isAvailable}>
-                            {loading ? 'Sending…' : `Send Request`}
+                            {loading ? 'Sending…' : 'Send Request'}
                         </button>
                     </div>
 

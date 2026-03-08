@@ -35,7 +35,7 @@ router.get("/", async (req, res) => {
         return res.json(user);
 
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -81,7 +81,7 @@ router.patch("/", async (req, res) => {
         return res.json(user);
 
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -106,7 +106,7 @@ router.patch("/password", async (req, res) => {
         res.json({ message: "Password updated successfully" });
 
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 

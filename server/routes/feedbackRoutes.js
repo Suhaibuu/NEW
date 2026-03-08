@@ -60,7 +60,7 @@ router.post("/", async (req, res) => {
         res.status(201).json({ message: "Feedback submitted", feedback });
 
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -75,7 +75,7 @@ router.get("/provider/:providerId", async (req, res) => {
             .limit(50);
         res.json(feedbacks);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -88,7 +88,7 @@ router.get("/request/:requestId", async (req, res) => {
         const feedback = await Feedback.findOne({ requestId: req.params.requestId });
         res.json(feedback || null);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 

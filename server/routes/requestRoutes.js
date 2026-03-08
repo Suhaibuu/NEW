@@ -8,16 +8,10 @@ import authMiddleware from "../middleware/authMiddleware.js";
 const router = express.Router();
 router.use(authMiddleware);
 
-// Helper: resolve the provider document _id for the logged-in user
-async function getProviderDocId(userId, role) {
-    if (role === "mechanic") {
-        const m = await Mechanic.findOne({ userId });
-        return m?._id?.toString();
-    }
-    if (role === "fuelstation") {
-        const s = await FuelStation.findOne({ userId });
-        return s?._id?.toString();
-    }
+// Helper: resolve provider document for the logged-in user
+async function getProviderDoc(userId, role) {
+    if (role === "mechanic") return Mechanic.findOne({ userId });
+    if (role === "fuelstation") return FuelStation.findOne({ userId });
     return null;
 }
 
@@ -25,26 +19,36 @@ async function getProviderDocId(userId, role) {
 async function requireProviderOwnership(req, res, next) {
     try {
         const { role, id } = req.user;
-        if (role === "admin") return next(); // admins can always act
+        if (role === "admin") return next();
 
+        // Verify provider profile exists for this user
+        const providerDoc = await getProviderDoc(id, role);
+        if (!providerDoc) {
+            return res.status(404).json({ message: "Provider profile not found" });
+        }
+
+        // Fetch the service request
         const reqDoc = await ServiceRequest.findById(req.params.id);
-        if (!reqDoc) return res.status(404).json({ message: "Request not found" });
+        if (!reqDoc) {
+            return res.status(404).json({ message: "Request not found" });
+        }
 
-        const providerDocId = await getProviderDocId(id, role);
-        if (!providerDocId || providerDocId !== reqDoc.providerId.toString())
-            return res.status(403).json({ message: "Not authorised to act on this request" });
+        // Verify this provider owns this request
+        console.log("[ownership] providerDoc._id:", providerDoc._id.toString(), "| reqDoc.providerId:", reqDoc.providerId.toString(), "| match:", providerDoc._id.toString() === reqDoc.providerId.toString());
+        if (providerDoc._id.toString() !== reqDoc.providerId.toString()) {
+            return res.status(403).json({ message: `Not authorised: provider ${providerDoc._id.toString().slice(-6)} vs request ${reqDoc.providerId.toString().slice(-6)}` });
+        }
 
-        req.serviceRequest = reqDoc; // pass along to handler
+        req.serviceRequest = reqDoc;
+        req.providerDoc = providerDoc;
         next();
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error("[requireProviderOwnership] error:", err);
+        res.status(500).json({ message: err.message });
     }
 }
 
-/* ─────────────────────────────────────────────────────────────
-   POST /api/requests
-   Customer creates a new service request
-───────────────────────────────────────────────────────────── */
+// POST /api/requests — customer submits a request
 router.post("/", async (req, res) => {
     try {
         const { type, providerId, providerName, coordinates,
@@ -56,115 +60,110 @@ router.post("/", async (req, res) => {
             return res.status(400).json({ message: "coordinates [lng, lat] required" });
 
         const customer = await User.findById(req.user.id);
-
         const request = new ServiceRequest({
-            type,
-            providerId,
-            providerName,
+            type, providerId, providerName,
             customerId: req.user.id,
             customerName: customer?.name,
             customerPhone: customer?.phone,
             location: { type: "Point", coordinates },
-            fuelType,
-            fuelQuantity,
-            problem,
+            fuelType, fuelQuantity, problem,
         });
 
         await request.save();
         res.status(201).json(request);
-
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
-/* ─────────────────────────────────────────────────────────────
-   GET /api/requests/my
-   Customer views their own requests
-───────────────────────────────────────────────────────────── */
+// GET /api/requests/my — customer's own requests
 router.get("/my", async (req, res) => {
     try {
         const requests = await ServiceRequest.find({ customerId: req.user.id })
             .sort({ createdAt: -1 });
         res.json(requests);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
-/* ─────────────────────────────────────────────────────────────
-   GET /api/requests/incoming
-   Mechanic or FuelStation views requests addressed to them (by providerId)
-───────────────────────────────────────────────────────────── */
+// GET /api/requests/incoming
+// Provider's received requests — identity always derived from JWT
 router.get("/incoming", async (req, res) => {
     try {
-        // providerId is passed as query param (the mechanic/station's _id)
-        const { providerId } = req.query;
-        if (!providerId)
-            return res.status(400).json({ message: "providerId query param required" });
+        const { id, role } = req.user;
 
-        const requests = await ServiceRequest.find({ providerId })
+        if (!["mechanic", "fuelstation"].includes(role))
+            return res.status(403).json({ message: "Only providers can view incoming requests" });
+
+        const providerDoc = await getProviderDoc(id, role);
+        if (!providerDoc)
+            return res.status(404).json({ message: "Provider profile not found. Contact admin." });
+
+        const requests = await ServiceRequest.find({ providerId: providerDoc._id })
             .sort({ createdAt: -1 });
+
         res.json(requests);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
-/* ─────────────────────────────────────────────────────────────
-   PATCH /api/requests/:id/accept
-───────────────────────────────────────────────────────────── */
+// PATCH /:id/accept
 router.patch("/:id/accept", requireProviderOwnership, async (req, res) => {
     try {
+        const { status } = req.serviceRequest;
+        if (status !== "pending")
+            return res.status(400).json({ message: `Cannot accept a request with status '${status}'` });
+
         const reqDoc = await ServiceRequest.findByIdAndUpdate(
             req.params.id,
-            { status: "accepted", note: req.body.note },
+            { status: "accepted", note: req.body?.note },
             { new: true }
         );
-        if (!reqDoc) return res.status(404).json({ message: "Request not found" });
         res.json(reqDoc);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
-/* ─────────────────────────────────────────────────────────────
-   PATCH /api/requests/:id/reject
-───────────────────────────────────────────────────────────── */
+// PATCH /:id/reject
 router.patch("/:id/reject", requireProviderOwnership, async (req, res) => {
     try {
+        const { status } = req.serviceRequest;
+        if (status !== "pending")
+            return res.status(400).json({ message: `Cannot reject a request with status '${status}'` });
+
         const reqDoc = await ServiceRequest.findByIdAndUpdate(
             req.params.id,
-            { status: "rejected", note: req.body.note },
+            { status: "rejected", note: req.body?.note },
             { new: true }
         );
-        if (!reqDoc) return res.status(404).json({ message: "Request not found" });
         res.json(reqDoc);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
-/* ─────────────────────────────────────────────────────────────
-   PATCH /api/requests/:id/complete
-───────────────────────────────────────────────────────────── */
+// PATCH /:id/complete
 router.patch("/:id/complete", requireProviderOwnership, async (req, res) => {
     try {
+        const { status } = req.serviceRequest;
+        if (status !== "accepted")
+            return res.status(400).json({ message: `Cannot complete a request with status '${status}'` });
+
         const reqDoc = await ServiceRequest.findByIdAndUpdate(
             req.params.id,
             { status: "completed" },
             { new: true }
         );
-        if (!reqDoc) return res.status(404).json({ message: "Request not found" });
         res.json(reqDoc);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 
-/* ─────────────────────────────────────────────────────────────
-   GET /api/requests/all  (admin only — with pagination)
-───────────────────────────────────────────────────────────── */
+// GET /api/requests/all — admin only, paginated
 router.get("/all", async (req, res) => {
     try {
         if (req.user.role !== "admin")
@@ -178,7 +177,7 @@ router.get("/all", async (req, res) => {
         ]);
         res.json({ requests, total, page, pages: Math.ceil(total / limit) });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ message: err.message });
     }
 });
 

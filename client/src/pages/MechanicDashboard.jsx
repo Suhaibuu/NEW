@@ -36,13 +36,14 @@ export default function MechanicDashboard() {
     // Load requests/feedback when tab changes + 30s poll when on Requests tab
     const pollRef = useRef(null)
     useEffect(() => {
+        clearInterval(pollRef.current)
         if (activeTab === 'Requests') {
             fetchRequests()
             pollRef.current = setInterval(fetchRequests, 30000)
         }
-        if (activeTab === 'Feedback' && profile) fetchFeedback()
+        if (activeTab === 'Feedback') fetchFeedback()
         return () => clearInterval(pollRef.current)
-    }, [activeTab, filter, profile])
+    }, [activeTab, filter])
 
     const fetchProfile = async () => {
         try {
@@ -53,10 +54,10 @@ export default function MechanicDashboard() {
     }
 
     const fetchRequests = async () => {
-        if (!profile) return
         setLoading(true)
         try {
-            const res = await api.get('/api/requests/incoming', { params: { providerId: profile._id } })
+            // Server derives provider identity from JWT — no providerId param needed
+            const res = await api.get('/api/requests/incoming')
             let data = res.data
             if (filter !== 'all') data = data.filter(r => r.status === filter)
             setRequests(data)
@@ -65,6 +66,7 @@ export default function MechanicDashboard() {
     }
 
     const fetchFeedback = async () => {
+        if (!profile?._id) return
         setLoading(true)
         try {
             const res = await api.get(`/api/feedback/provider/${profile._id}`)
@@ -78,7 +80,9 @@ export default function MechanicDashboard() {
             await api.patch(`/api/requests/${id}/accept`)
             showToast('Request accepted ✓')
             fetchRequests()
-        } catch { showToast('Action failed', 'error') }
+        } catch (err) {
+            showToast(err.response?.data?.message || err.response?.data?.error || 'Failed to accept request', 'error')
+        }
     }
 
     const rejectRequest = async (id) => {
@@ -86,7 +90,9 @@ export default function MechanicDashboard() {
             await api.patch(`/api/requests/${id}/reject`)
             showToast('Request rejected', 'warn')
             fetchRequests()
-        } catch { showToast('Action failed', 'error') }
+        } catch (err) {
+            showToast(err.response?.data?.message || err.response?.data?.error || 'Failed to reject request', 'error')
+        }
     }
 
     const completeRequest = async (id) => {
@@ -94,7 +100,9 @@ export default function MechanicDashboard() {
             await api.patch(`/api/requests/${id}/complete`)
             showToast('Marked as completed ✓')
             fetchRequests()
-        } catch { showToast('Action failed', 'error') }
+        } catch (err) {
+            showToast(err.response?.data?.message || err.response?.data?.error || 'Failed to complete request', 'error')
+        }
     }
 
     const toggleAvailability = async () => {
